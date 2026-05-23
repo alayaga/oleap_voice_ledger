@@ -1,0 +1,6 @@
+{
+  "name": "黄鹂智声语音结构化台账系统",
+  "description": "面向企业B端的降噪耳机语音结构化台账系统，针对14大行业场景提供免动作、高降噪的口述式单据及台账录入与智能结构化解决方案。",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
