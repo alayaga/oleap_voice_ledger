@@ -2,13 +2,14 @@ import { useState } from 'react';
 import MobileApp from './components/MobileApp';
 import LoginPage from './components/LoginPage';
 import { UserProvider } from './context/UserContext';
+import type { UserInfo, TokenPair } from './types/auth';
 
 export default function App() {
   const [loggedIn, setLoggedIn] = useState(false);
-  const [loginInfo, setLoginInfo] = useState<{ employeeId: string; name: string } | null>(null);
+  const [loginInfo, setLoginInfo] = useState<{ userInfo: UserInfo; token: TokenPair } | null>(null);
 
-  const handleLogin = (employeeId: string, name: string) => {
-    setLoginInfo({ employeeId, name });
+  const handleLogin = (userInfo: UserInfo, _token: TokenPair) => {
+    setLoginInfo({ userInfo, token: _token });
     setLoggedIn(true);
   };
 
@@ -17,7 +18,7 @@ export default function App() {
   }
 
   return (
-    <UserProvider initialName={loginInfo?.name} initialEmployeeId={loginInfo?.employeeId}>
+    <UserProvider initialUser={loginInfo?.userInfo ?? null}>
       <MobileApp />
     </UserProvider>
   );

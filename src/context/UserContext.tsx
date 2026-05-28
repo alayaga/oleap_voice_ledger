@@ -45,20 +45,18 @@ const UserContext = createContext<UserContextValue | null>(null);
 
 export function UserProvider({
   children,
-  initialName,
-  initialEmployeeId,
+  initialUser,
 }: {
   children: ReactNode;
-  initialName?: string;
-  initialEmployeeId?: string;
+  initialUser: import('../types/auth').UserInfo | null;
 }) {
   const [user, setUser] = useState<UserInfo>({
-    name: initialName ?? '用户名称',
-    avatar: null,
-    company: '黄鹂智声',
-    role: '仓库管理员',
-    phone: '138****0000',
-    employeeId: initialEmployeeId ?? 'EMP001',
+    name: initialUser?.name ?? '用户名称',
+    avatar: initialUser?.avatar ?? null,
+    company: initialUser?.company ?? '黄鹂智声',
+    role: initialUser?.role ?? '仓库管理员',
+    phone: initialUser?.phone ?? '138****0000',
+    employeeId: initialUser?.employee_id ?? 'EMP001',
   });
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [todayTasks, setTodayTasks] = useState<Task[]>(DEFAULT_TODAY_TASKS);

@@ -32,3 +32,32 @@ export interface AdvantageItem {
   description: string;
   detail: string;
 }
+
+// 分拣任务
+export type PickTaskStatus = 'pending' | 'in_progress' | 'completed' | 'exception';
+
+export interface PickTask {
+  id: string;
+  taskNo: string;
+  pickerId?: string;
+  shelfCode: string;
+  shelfLevel: string;
+  boxNo: string;
+  skuName: string;
+  expectedQty: number;
+  pickedQty: number;
+  status: PickTaskStatus;
+  remark: string;
+}
+
+// AI 草稿（前端展示用）
+export interface AiDraftDisplay {
+  draftId: string;
+  matchedTaskId: string;
+  confidence: number;
+  transcriptText: string;
+  proposedUpdate: Partial<PickTask>;
+  confirmText: string;
+  needsHumanConfirm: boolean;
+  warnings?: string[];
+}
