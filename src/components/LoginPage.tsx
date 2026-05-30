@@ -1,7 +1,6 @@
 import { useState } from 'react';
-// import { login, loginBySms, sendSmsCode, oauthLogin, register } from '../api/auth';
-// import { ApiError } from '../api/client';
-import { setTokens, setStoredUser } from '../api/client';
+import { login, loginBySms, sendSmsCode, oauthLogin, register } from '../api/auth';
+import { ApiError, setTokens, setStoredUser } from '../api/client';
 import type { UserInfo, TokenPair } from '../types/auth';
 
 interface Props {
@@ -42,20 +41,25 @@ export default function LoginPage({ onLogin }: Props) {
     }, 1000);
   };
 
-  const sendSms = () => {
+  const sendSms = async () => {
     if (!phone || phone.length < 11) { setError('请输入正确的手机号（11位）'); return; }
     setError('');
     setSuccess('');
-    // [临时] 断开后端短信接口，直接本地倒计时
-    startCountdown();
+    try {
+      await sendSmsCode(phone);
+      startCountdown();
+      setSuccess('验证码已发送');
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : '验证码发送失败');
+    }
   };
 
   const handleLogin = async () => {
     setSuccess('');
 
-    if (!employeeId.trim()) { setError('工号不能为空，请输入您的工号'); return; }
+    if (!employeeId.trim()) { setError('工号不能为空'); return; }
     if (!phone.trim()) { setError('手机号不能为空'); return; }
-    if (phone.length < 11) { setError('手机号格式不正确，请输入11位手机号'); return; }
+    if (phone.length < 11) { setError('手机号格式不正确'); return; }
 
     if (tab === 'password') {
       if (!password.trim()) { setError('请输入密码'); return; }
@@ -68,9 +72,6 @@ export default function LoginPage({ onLogin }: Props) {
     setLoading(true);
     setError('');
 
-    // [临时] 断开后端登录接口，直接进首页测试功能
-    // 正式上线时恢复下方注释的 API 调用
-    /*
     try {
       const result = tab === 'password'
         ? await login(employeeId, phone, password)
@@ -82,72 +83,43 @@ export default function LoginPage({ onLogin }: Props) {
       setError(err instanceof ApiError ? err.message : '登录失败，请稍后重试');
       setLoading(false);
     }
-    */
-
-    // 模拟延迟后直接跳转首页
-    setTimeout(() => {
-      const mockUser: UserInfo = {
-        id: 1,
-        employee_id: employeeId || 'EMP001',
-        name: name || '测试用户',
-        phone: phone || '138****0000',
-        avatar: null,
-        company: '黄鹂智声',
-        role: 'admin',
-        status: 1,
-        wechat_openid: null,
-        dingtalk_openid: null,
-        wework_openid: null,
-      };
-      const mockToken: TokenPair = {
-        accessToken: 'MOCK_ACCESS_TOKEN',
-        refreshToken: 'MOCK_REFRESH_TOKEN',
-        expiresIn: 7200,
-      };
-      setTokens(mockToken.accessToken, mockToken.refreshToken);
-      setStoredUser(JSON.stringify(mockUser));
-      onLogin(mockUser, mockToken);
-    }, 400);
   };
 
-  const handleRegister = () => {
-    if (!employeeId.trim()) { setError('工号不能为空，请输入您的工号'); return; }
+  const handleRegister = async () => {
+    if (!employeeId.trim()) { setError('工号不能为空'); return; }
     if (!name.trim()) { setError('姓名不能为空'); return; }
     if (!phone.trim()) { setError('手机号不能为空'); return; }
-    if (phone.length < 11) { setError('手机号格式不正确，请输入11位手机号'); return; }
+    if (phone.length < 11) { setError('手机号格式不正确'); return; }
     if (!password.trim()) { setError('请输入密码'); return; }
-    if (password.length < 6) { setError('密码至少6位，请重新设置'); return; }
+    if (password.length < 6) { setError('密码至少6位'); return; }
 
-    // [临时] 断开后端注册接口，直接切回登录页
-    setMode('login');
-    setTab('password');
-    setSuccess('注册成功！请使用刚登记的工号和密码登录');
+    setLoading(true);
+    setError('');
+
+    try {
+      await register({ employee_id: employeeId, name, phone, password, company: company || undefined });
+      setMode('login');
+      setTab('password');
+      setSuccess('注册成功！请使用刚登记的工号和密码登录');
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : '注册失败，请稍后重试');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleOAuth = (platform: 'wechat' | 'dingtalk' | 'wework') => {
-    // [临时] 断开后端 OAuth 接口，直接进首页
-    const platformName = platform === 'wechat' ? '微信' : platform === 'dingtalk' ? '钉钉' : '企业微信';
-    const mockUser: UserInfo = {
-      id: 1,
-      employee_id: `OAUTH_${platform.toUpperCase()}`,
-      name: `${platformName}用户`,
-      phone: '',
-      avatar: null,
-      company: '黄鹂智声',
-      role: 'user',
-      status: 1,
-      wechat_openid: platform === 'wechat' ? 'mock_openid' : null,
-      dingtalk_openid: platform === 'dingtalk' ? 'mock_openid' : null,
-      wework_openid: platform === 'wework' ? 'mock_openid' : null,
-    };
-    const mockToken: TokenPair = {
-      accessToken: 'MOCK_ACCESS_TOKEN',
-      refreshToken: 'MOCK_REFRESH_TOKEN',
-      expiresIn: 7200,
-    };
-    setTokens(mockToken.accessToken, mockToken.refreshToken);
-    setStoredUser(JSON.stringify(mockUser));
-    onLogin(mockUser, mockToken);
+  const handleOAuth = async (platform: 'wechat' | 'dingtalk' | 'wework') => {
+    setLoading(true);
+    setError('');
+    try {
+      const result = await oauthLogin(platform, `${platform}_demo_code`);
+      setTokens(result.token.accessToken, result.token.refreshToken);
+      setStoredUser(JSON.stringify(result.userInfo));
+      onLogin(result.userInfo, result.token);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : `${platform} 登录失败`);
+      setLoading(false);
+    }
   };
 
   return (

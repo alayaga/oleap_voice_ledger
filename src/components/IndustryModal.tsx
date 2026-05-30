@@ -2,8 +2,6 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { IndustryScenario } from '../types';
 import { useUser, Task } from '../context/UserContext';
 import PickTaskList from './PickTaskList';
-import VoiceFlowBar from './VoiceFlowBar';
-import type { AiDraftResponse, PickTaskData } from '../types/data-structure';
 
 interface Props {
   scenario: IndustryScenario;
@@ -86,7 +84,7 @@ export default function IndustryModal({ scenario, onClose }: Props) {
   const [extractedFields, setExtractedFields] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState(false);
   const [recordHistory, setRecordHistory] = useState<{ time: string; fields: Record<string, string>; transcription: string }[]>([]);
-  const [aiDraft, setAiDraft] = useState<AiDraftResponse | null>(null);
+
   const lastScrollTop = useRef(0);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -189,7 +187,9 @@ export default function IndustryModal({ scenario, onClose }: Props) {
                   <path d="M18 6L6 18M6 6l12 12" />
                 </svg>
               </button>
-              <h2 className="text-white font-bold text-base">{scenario.name}</h2>
+              <div className="flex items-center gap-2">
+                <h2 className="text-white font-bold text-base">{scenario.name}</h2>
+              </div>
               <div className="w-8" />
             </div>
             <p className="text-blue-100 text-xs">{scenario.userType}</p>
@@ -198,13 +198,7 @@ export default function IndustryModal({ scenario, onClose }: Props) {
 
           <div className="px-4 -mt-3">
             {activeTab === '今日任务' && scenario.id === 'logistics' && (
-              <PickTaskList
-                scenarioId={scenario.id}
-                aiDraft={aiDraft}
-                onConfirmDraft={(_taskNo, _update) => {
-                  setAiDraft(null);
-                }}
-              />
+              <PickTaskList />
             )}
             {activeTab === '今日任务' && scenario.id !== 'logistics' && (
               <TodayTasksContent
@@ -273,14 +267,6 @@ export default function IndustryModal({ scenario, onClose }: Props) {
           </div>
         )}
 
-        {/* Voice flow bar for logistics scenario */}
-        {activeTab === '今日任务' && scenario.id === 'logistics' && (
-          <VoiceFlowBar
-            onDraftReady={(draft, _taskNo) => setAiDraft(draft)}
-            onDraftClear={() => setAiDraft(null)}
-          />
-        )}
-
         {/* Tab Navigation */}
         <div className="bg-white border-t border-gray-100 px-4 py-3 flex gap-2">
           {(['今日任务', '更改', '个人中心'] as Tab[]).map(tab => (
@@ -293,6 +279,7 @@ export default function IndustryModal({ scenario, onClose }: Props) {
           ))}
         </div>
       </div>
+
     </div>
   );
 }

@@ -6,6 +6,7 @@ import ProfilePage from './ProfilePage';
 import VoiceAssistant from './VoiceAssistant';
 import ScenePage from './ScenePage';
 import LedgerPage from './LedgerPage';
+
 import { useUser } from '../context/UserContext';
 
 const INDUSTRY_STYLE: Record<string, { bg: string; color: string; icon: string }> = {
@@ -66,6 +67,7 @@ export default function MobileApp() {
   const [showAllIndustries, setShowAllIndustries] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [showVoiceAssistant, setShowVoiceAssistant] = useState(false);
+
   const [activeNav, setActiveNav] = useState<ActiveNav>('home');
   const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
   const slideTimer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -136,6 +138,7 @@ export default function MobileApp() {
                 </>
               )}
             </button>
+
             <button onClick={() => setShowProfile(true)}
               className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center overflow-hidden">
               {user.avatar ? (
@@ -193,6 +196,7 @@ export default function MobileApp() {
       {selectedIndustry && <IndustryModal scenario={selectedIndustry} onClose={() => setSelectedIndustry(null)} />}
       {showProfile && <ProfilePage onClose={() => setShowProfile(false)} />}
       {showVoiceAssistant && <VoiceAssistant onClose={() => setShowVoiceAssistant(false)} />}
+
       {selectedNews && <NewsReader news={selectedNews} onClose={() => setSelectedNews(null)} />}
     </div>
   );

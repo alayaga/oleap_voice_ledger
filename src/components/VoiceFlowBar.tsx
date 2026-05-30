@@ -1,12 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import type { PickTaskData, AiDraftResponse } from '../types/data-structure';
-import { mapRawToTask } from '../types/data-structure';
-import rawTasks from '../../../oleap_warehouse_voice_sorter/db_module/json_data/sorter_tasks.json';
-import type { SorterTaskRaw } from '../types/data-structure';
-
-// ─── Initial task list ────────────────────────────────────────────
-
-const ALL_TASKS: PickTaskData[] = (rawTasks as SorterTaskRaw[]).map((raw, i) => mapRawToTask(raw, i));
+import { getTasks, initStore } from '../api/warehouseStore';
 
 // ─── Flow states ──────────────────────────────────────────────────
 
@@ -38,6 +32,9 @@ export default function VoiceFlowBar({ onDraftReady, onDraftClear }: Props) {
   const synthRef = useRef<SpeechSynthesis | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  // Initialize warehouse store from backend
+  useEffect(() => { initStore(); }, []);
+
   // Cleanup on unmount
   useEffect(() => {
     return () => {
@@ -56,12 +53,12 @@ export default function VoiceFlowBar({ onDraftReady, onDraftClear }: Props) {
   // ─── Build broadcast text ───────────────────────────────────────
 
   const buildBroadcastText = useCallback((): string => {
-    const pending = ALL_TASKS.filter(t => t.status === 'pending' || t.status === 'in_progress');
+    const pending = getTasks().filter(t => t.status === 'pending' || t.status === 'in_progress');
     if (pending.length === 0) return '所有任务已完成，暂无待分拣任务。';
 
     const t = pending[0];
     const parts: string[] = [];
-    parts.push(`任务编号 ${ALL_TASKS.indexOf(t) + 1}。`);
+    parts.push(`任务编号 ${getTasks().indexOf(t) + 1}。`);
     parts.push(`货架${t.shelfCode}，第${t.shelfLevel}层。`);
     parts.push(`箱号${t.boxNo}。`);
     parts.push(`商品${t.skuName}。`);
@@ -137,7 +134,7 @@ export default function VoiceFlowBar({ onDraftReady, onDraftClear }: Props) {
     await delay(600);
 
     // Generate a simulated transcript based on the first pending task
-    const pending = ALL_TASKS.filter(t => t.status === 'pending' || t.status === 'in_progress');
+    const pending = getTasks().filter(t => t.status === 'pending' || t.status === 'in_progress');
     const target = pending[0];
     const simText = target
       ? `${target.shelfCode}货架${target.shelfLevel}层${target.boxNo}箱，${target.skuName}拿了${target.expectedQty}件，完成了`
@@ -147,7 +144,7 @@ export default function VoiceFlowBar({ onDraftReady, onDraftClear }: Props) {
     await delay(1200);
 
     // Generate mock AI draft
-    const draft = mockGenerateDraft(simText, ALL_TASKS);
+    const draft = mockGenerateDraft(simText, getTasks());
 
     if (draft.matchedTaskId) {
       setFlowState('draft_ready');
@@ -251,7 +248,7 @@ export default function VoiceFlowBar({ onDraftReady, onDraftClear }: Props) {
       {confirmDraft && (
         <TaskConfirmModal
           draft={confirmDraft}
-          tasks={ALL_TASKS}
+          tasks={getTasks()}
           confirming={confirming}
           onConfirm={(editedUpdate) => {
             setConfirming(true);
